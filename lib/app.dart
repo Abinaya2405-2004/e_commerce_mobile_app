@@ -4,29 +4,34 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import 'presentation/blocs/auth/auth_cubit.dart';
-import 'presentation/screens/auth/login_screen.dart';
-import 'presentation/screens/auth/register_screen.dart';
-import 'presentation/screens/home/home_screen.dart';
-import 'presentation/screens/catalog/categories_screen.dart';
-import 'presentation/screens/catalog/product_detail_screen.dart';
-import 'presentation/screens/shop/wishlist_screen.dart';
-import 'presentation/screens/shop/cart_screen.dart';
-import 'presentation/screens/shop/checkout_screen.dart';
-import 'presentation/screens/shop/order_success_screen.dart';
-import 'presentation/screens/profile/orders_screen.dart';
-import 'presentation/screens/profile/order_detail_screen.dart';
-import 'presentation/screens/profile/addresses_screen.dart';
-import 'presentation/screens/profile/profile_screen.dart';
-import 'presentation/screens/main_shell.dart';
+import 'core/theme/app_theme.dart';
+import 'features/data/models/shop_models.dart';
+import 'features/presentation/blocs/auth/auth_bloc.dart';
+import 'features/presentation/screens/auth/login_screen.dart';
+import 'features/presentation/screens/auth/register_screen.dart';
+import 'features/presentation/screens/home/home_screen.dart';
+import 'features/presentation/screens/catalog/categories_screen.dart';
+import 'features/presentation/screens/catalog/product_detail_screen.dart';
+import 'features/presentation/screens/shop/cart_screen.dart';
+import 'features/presentation/screens/shop/wishlist_screen.dart';
+import 'features/presentation/screens/shop/checkout_screen.dart';
+import 'features/presentation/screens/shop/payment_screen.dart';
+import 'features/presentation/screens/shop/order_success_screen.dart';
+import 'features/presentation/screens/profile/orders_screen.dart';
+import 'features/presentation/screens/profile/order_detail_screen.dart';
+import 'features/presentation/screens/profile/addresses_screen.dart';
+import 'features/presentation/screens/profile/profile_screen.dart';
+import 'features/presentation/screens/main_shell.dart';
+import 'features/presentation/screens/splash_screen.dart';
 
 class AppRouter {
-  AppRouter({required this.authCubit}) {
+  AppRouter({required this.authBloc}) {
     router = GoRouter(
-      initialLocation: '/home',
-      refreshListenable: GoRouterRefreshStream(authCubit.stream),
+      initialLocation: '/splash',
+      refreshListenable: GoRouterRefreshStream(authBloc.stream),
       redirect: (context, state) {
-        final loggedIn = authCubit.state.isAuthenticated;
+        if (state.matchedLocation == '/splash') return null;
+        final loggedIn = authBloc.state.isAuthenticated;
         final loggingIn =
             state.matchedLocation == '/login' ||
             state.matchedLocation == '/register';
@@ -35,6 +40,7 @@ class AppRouter {
         return null;
       },
       routes: [
+        GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
         GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
         GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
         ShellRoute(
@@ -64,6 +70,12 @@ class AppRouter {
         ),
         GoRoute(path: '/checkout', builder: (_, __) => const CheckoutScreen()),
         GoRoute(
+          path: '/payment',
+          builder: (_, state) => PaymentScreen(
+            address: state.extra as Address,
+          ),
+        ),
+        GoRoute(
           path: '/order-success',
           builder: (_, state) => OrderSuccessScreen(
             orderNumber: state.extra as String? ?? 'Confirmed',
@@ -84,28 +96,20 @@ class AppRouter {
     );
   }
 
-  final AuthCubit authCubit;
+  final AuthBloc authBloc;
   late final GoRouter router;
 
   Widget get app => MaterialApp.router(
-    title: 'MediaWave Store',
+    title: 'Oliva',
     debugShowCheckedModeBanner: false,
     themeMode: ThemeMode.system,
-    theme: ThemeData(
-      useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6750A4)),
-      inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(),
-      ),
-    ),
-    darkTheme: ThemeData(
-      useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFF6750A4),
-        brightness: Brightness.dark,
-      ),
-    ),
+    theme: AppTheme.light,
+    darkTheme: AppTheme.dark,
     routerConfig: router,
+    builder: (context, child) => Theme(
+      data: AppTheme.responsiveTypography(context, Theme.of(context)),
+      child: child ?? const SizedBox.shrink(),
+    ),
   );
 }
 

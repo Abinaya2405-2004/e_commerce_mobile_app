@@ -6,7 +6,7 @@
 // tree, read text, and verify that the values of widget properties are correct.
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:e_commerce/data/models/product.dart';
+import 'package:e_commerce/features/data/models/product.dart';
 
 void main() {
   test('Product can be created from FakeStore JSON', () {
