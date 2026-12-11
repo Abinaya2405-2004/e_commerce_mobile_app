@@ -71,6 +71,70 @@ void main() {
     await cacheTimes.clear();
   });
 
+  testWidgets('order success screen uses a dark olive palette in dark mode', (
+    tester,
+  ) async {
+    const order = CustomerOrder(
+      id: 8,
+      orderNumber: 'MW-ORDER-8',
+      total: 32,
+      subtotal: 30,
+      discount: 0,
+      deliveryFee: 2,
+      paymentMethod: 'Card',
+      status: 'placed',
+      createdAt: '2026-12-11',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: ThemeMode.dark,
+        home: const OrderSuccessScreen(order: order),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 2));
+
+    final title = tester.widget<Text>(find.text('Order Placed Successfully!'));
+    final card = tester.widget<Card>(find.byType(Card).first);
+    expect(title.style?.color, const Color(0xFFF3F2E9));
+    expect(card.color, const Color(0xFF1D2A20));
+    expect(card.shape, isA<RoundedRectangleBorder>());
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('order success screen keeps its light theme colors', (
+    tester,
+  ) async {
+    const order = CustomerOrder(
+      id: 8,
+      orderNumber: 'MW-ORDER-8',
+      total: 32,
+      subtotal: 30,
+      discount: 0,
+      deliveryFee: 2,
+      paymentMethod: 'Card',
+      status: 'placed',
+      createdAt: '2026-12-11',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const OrderSuccessScreen(order: order),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 2));
+
+    final title = tester.widget<Text>(find.text('Order Placed Successfully!'));
+    final card = tester.widget<Card>(find.byType(Card).first);
+    expect(title.style?.color, AppTheme.light.colorScheme.onSurface);
+    expect(card.color, AppTheme.light.colorScheme.secondaryContainer);
+    expect(card.shape, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('add-to-bag button confirms the cart update', (tester) async {
     final shopBloc = await _createShopBloc(
       cart: cart,

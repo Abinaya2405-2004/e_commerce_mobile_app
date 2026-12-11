@@ -15,7 +15,11 @@ class CartScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Your bag')),
+    appBar: AppBar(title: const Text('Your bag'), backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+
+        titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
+          fontSize: AppTheme.responsiveFontSize(context, 18),
+        ),),
     body: BlocBuilder<ShopBloc, ShopState>(
       builder: (context, state) {
         if (state.cart.isEmpty) {

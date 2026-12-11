@@ -24,6 +24,7 @@ import 'features/presentation/screens/profile/addresses_screen.dart';
 import 'features/presentation/screens/profile/add_address_screen.dart';
 import 'features/presentation/screens/profile/profile_screen.dart';
 import 'features/presentation/screens/main_shell.dart';
+import 'features/presentation/screens/search/search_screen.dart';
 import 'features/presentation/screens/splash_screen.dart';
 
 class AppRouter {
@@ -96,18 +97,16 @@ class AppRouter {
             productId: int.parse(state.pathParameters['id']!),
           ),
         ),
+        GoRoute(path: '/search', builder: (_, __) => const SearchScreen()),
         GoRoute(path: '/checkout', builder: (_, __) => const CheckoutScreen()),
         GoRoute(
           path: '/payment',
-          builder: (_, state) => PaymentScreen(
-            address: state.extra as Address,
-          ),
+          builder: (_, state) => PaymentScreen(address: state.extra as Address),
         ),
         GoRoute(
           path: '/order-success',
-          builder: (_, state) => OrderSuccessScreen(
-            order: state.extra as CustomerOrder,
-          ),
+          builder: (_, state) =>
+              OrderSuccessScreen(order: state.extra as CustomerOrder),
         ),
         GoRoute(path: '/orders', builder: (_, __) => const OrdersScreen()),
         GoRoute(

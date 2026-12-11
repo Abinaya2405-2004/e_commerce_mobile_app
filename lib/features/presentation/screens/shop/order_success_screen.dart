@@ -17,6 +17,14 @@ class OrderSuccessScreen extends StatefulWidget {
 
 class _OrderSuccessScreenState extends State<OrderSuccessScreen>
     with SingleTickerProviderStateMixin {
+  static const _darkBackground = Color(0xFF101810);
+  static const _darkCard = Color(0xFF1D2A20);
+  static const _darkCardBorder = Color(0xFF40563D);
+  static const _darkTitle = Color(0xFFF3F2E9);
+  static const _darkBody = Color(0xFFC1CDB9);
+  static const _darkSuccess = Color(0xFFA9D68E);
+  static const _darkGold = Color(0xFFE7C780);
+
   late final AnimationController _controller;
   late final Animation<double> _circleProgress;
   late final Animation<double> _checkProgress;
@@ -66,91 +74,107 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final iconSize = AppTheme.responsiveExtent(context, 148);
-    final foreground = theme.colorScheme.primary;
-    final sparkleColor = theme.colorScheme.tertiary;
+    final foreground = isDark ? _darkSuccess : theme.colorScheme.primary;
+    final sparkleColor = isDark ? _darkGold : theme.colorScheme.tertiary;
 
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.all(AppTheme.storePagePadding),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: AppTheme.contentMaxWidth,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Semantics(
-                    label: 'Order success animation',
-                    child: SizedBox.square(
-                      dimension: iconSize,
-                      child: AnimatedBuilder(
-                        animation: _controller,
-                        builder: (context, _) => CustomPaint(
-                          painter: _OrderSuccessPainter(
-                            circleProgress: _circleProgress.value,
-                            checkProgress: _checkProgress.value,
-                            sparkleProgress: _sparkleProgress.value,
-                            foreground: foreground,
-                            sparkleColor: sparkleColor,
+        child: DecoratedBox(
+          decoration: isDark
+              ? const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [_darkBackground, Color(0xFF17231A)],
+                  ),
+                )
+              : BoxDecoration(color: theme.scaffoldBackgroundColor),
+          child: Center(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(AppTheme.storePagePadding),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: AppTheme.contentMaxWidth,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Semantics(
+                      label: 'Order success animation',
+                      child: SizedBox.square(
+                        dimension: iconSize,
+                        child: AnimatedBuilder(
+                          animation: _controller,
+                          builder: (context, _) => CustomPaint(
+                            painter: _OrderSuccessPainter(
+                              circleProgress: _circleProgress.value,
+                              checkProgress: _checkProgress.value,
+                              sparkleProgress: _sparkleProgress.value,
+                              foreground: foreground,
+                              sparkleColor: sparkleColor,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  SizedBox(height: AppTheme.responsiveExtent(context, 20)),
-                  FadeTransition(
-                    opacity: _contentOpacity,
-                    child: SlideTransition(
-                      position: _contentOffset,
-                      child: Column(
-                        children: [
-                          Text(
-                            'Order Placed Successfully!',
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              color: theme.colorScheme.onSurface,
-                              fontWeight: FontWeight.w800,
+                    SizedBox(height: AppTheme.responsiveExtent(context, 20)),
+                    FadeTransition(
+                      opacity: _contentOpacity,
+                      child: SlideTransition(
+                        position: _contentOffset,
+                        child: Column(
+                          children: [
+                            Text(
+                              'Order Placed Successfully!',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                color: isDark
+                                    ? _darkTitle
+                                    : theme.colorScheme.onSurface,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
-                          ),
-                          SizedBox(
-                            height: AppTheme.responsiveExtent(context, 8),
-                          ),
-                          Text(
-                            "We've received your order and will keep you updated.",
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
+                            SizedBox(
+                              height: AppTheme.responsiveExtent(context, 8),
                             ),
-                          ),
-                          SizedBox(
-                            height: AppTheme.responsiveExtent(context, 22),
-                          ),
-                          _OrderInfoCard(order: widget.order),
-                          SizedBox(
-                            height: AppTheme.responsiveExtent(context, 20),
-                          ),
-                          FilledButton.icon(
-                            onPressed: () =>
-                                context.push('/orders/${widget.order.id}'),
-                            icon: const Icon(Icons.receipt_long_outlined),
-                            label: const Text('View Order'),
-                          ),
-                          SizedBox(
-                            height: AppTheme.responsiveExtent(context, 8),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: () => context.go('/home'),
-                            icon: const Icon(Icons.storefront_outlined),
-                            label: const Text('Continue Shopping'),
-                          ),
-                        ],
+                            Text(
+                              "We've received your order and will keep you updated.",
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: isDark
+                                    ? _darkBody
+                                    : theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            SizedBox(
+                              height: AppTheme.responsiveExtent(context, 22),
+                            ),
+                            _OrderInfoCard(order: widget.order),
+                            SizedBox(
+                              height: AppTheme.responsiveExtent(context, 20),
+                            ),
+                            FilledButton.icon(
+                              onPressed: () =>
+                                  context.push('/orders/${widget.order.id}'),
+                              icon: const Icon(Icons.receipt_long_outlined),
+                              label: const Text('View Order'),
+                            ),
+                            SizedBox(
+                              height: AppTheme.responsiveExtent(context, 8),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () => context.go('/home'),
+                              icon: const Icon(Icons.storefront_outlined),
+                              label: const Text('Continue Shopping'),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -168,16 +192,29 @@ class _OrderInfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    const darkLabel = Color(0xFFAFC0A6);
+    const darkValue = Color(0xFFF0F1E9);
     final labelStyle = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSecondaryContainer,
+      color: isDark ? darkLabel : theme.colorScheme.onSecondaryContainer,
     );
     final valueStyle = theme.textTheme.bodyMedium?.copyWith(
-      color: theme.colorScheme.onSecondaryContainer,
+      color: isDark ? darkValue : theme.colorScheme.onSecondaryContainer,
       fontWeight: FontWeight.w600,
     );
 
     return Card(
-      color: theme.colorScheme.secondaryContainer,
+      color: isDark
+          ? _OrderSuccessScreenState._darkCard
+          : theme.colorScheme.secondaryContainer,
+      shape: isDark
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+              side: const BorderSide(
+                color: _OrderSuccessScreenState._darkCardBorder,
+              ),
+            )
+          : null,
       child: Padding(
         padding: EdgeInsets.all(AppTheme.responsiveExtent(context, 16)),
         child: Column(
@@ -188,7 +225,9 @@ class _OrderInfoCard extends StatelessWidget {
             Text(
               order.id.toString(),
               style: theme.textTheme.titleMedium?.copyWith(
-                color: theme.colorScheme.onSecondaryContainer,
+                color: isDark
+                    ? darkValue
+                    : theme.colorScheme.onSecondaryContainer,
                 fontWeight: FontWeight.w700,
               ),
             ),

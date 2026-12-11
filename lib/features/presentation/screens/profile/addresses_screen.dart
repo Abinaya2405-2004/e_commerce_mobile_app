@@ -45,7 +45,11 @@ class _AddressesScreenState extends State<AddressesScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Saved addresses')),
+    appBar: AppBar(title: const Text('Saved addresses'), backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+
+        titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
+          fontSize: AppTheme.responsiveFontSize(context, 18),
+        ),),
     floatingActionButton: FloatingActionButton(
       onPressed: _addAddress,
       child: const Icon(Icons.add),

@@ -21,6 +21,10 @@ class HomeSectionHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final headingColor = isDark
+        ? theme.colorScheme.onSurface
+        : AppTheme.deepOlive;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         AppTheme.storePagePadding,
@@ -34,7 +38,7 @@ class HomeSectionHeading extends StatelessWidget {
             Icon(
               icon,
               size: AppTheme.responsiveExtent(context, 18),
-              color: AppTheme.primary,
+              color: isDark ? theme.colorScheme.primary : AppTheme.primary,
             ),
             SizedBox(width: AppTheme.responsiveExtent(context, 5)),
           ],
@@ -44,7 +48,7 @@ class HomeSectionHeading extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.titleSmall?.copyWith(
-                color: AppTheme.deepOlive,
+                color: headingColor,
                 fontSize: AppTheme.responsiveFontSize(context, 14),
                 fontWeight: FontWeight.w700,
               ),
@@ -54,7 +58,7 @@ class HomeSectionHeading extends StatelessWidget {
             TextButton(
               onPressed: action,
               style: TextButton.styleFrom(
-                foregroundColor: AppTheme.deepOlive,
+                foregroundColor: headingColor,
                 minimumSize: Size.zero,
                 padding: EdgeInsets.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,

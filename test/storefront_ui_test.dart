@@ -9,7 +9,7 @@ import 'package:e_commerce/features/data/repositories/shop_repository.dart';
 import 'package:e_commerce/features/presentation/blocs/shop/shop_bloc.dart';
 import 'package:e_commerce/features/presentation/screens/main_shell.dart';
 import 'package:e_commerce/features/presentation/screens/splash_screen.dart';
-import 'package:e_commerce/features/presentation/widgets/promo_carousel.dart';
+import 'package:e_commerce/features/presentation/widgets/flash_widget/flash_sale_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -43,7 +43,7 @@ void main() {
     await _hiveDirectory.delete(recursive: true);
   });
 
-  testWidgets('promo carousel adapts and advances on narrow and wide screens', (
+  testWidgets('flash sale showcase adapts to narrow and wide screens', (
     tester,
   ) async {
     addTearDown(tester.view.resetPhysicalSize);
@@ -55,17 +55,12 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light,
-          home: const Scaffold(body: PromoCarousel()),
+          home: const Scaffold(body: FlashSaleBanner()),
         ),
       );
-      await tester.pumpAndSettle();
-
-      final pageView = tester.widget<PageView>(find.byType(PageView));
-      final controller = pageView.controller!;
-      await tester.pump(const Duration(seconds: 5));
-      await tester.pump(const Duration(milliseconds: 600));
-
-      expect(controller.page, closeTo(1, 0.01));
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.text('Shop the sale'), findsOneWidget);
+      expect(find.text('OLIVIA'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     }

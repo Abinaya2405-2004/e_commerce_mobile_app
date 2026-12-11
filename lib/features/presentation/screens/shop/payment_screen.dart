@@ -23,7 +23,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Payment')),
+    appBar: AppBar(
+      title: const Text('Payment'),
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+
+      titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
+        fontSize: AppTheme.responsiveFontSize(context, 18),
+      ),
+    ),
     body: BlocConsumer<ShopBloc, ShopState>(
       listener: (context, state) {
         if (state.error != null) {
@@ -96,7 +103,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         ])
                           RadioListTile<String>(
                             value: method,
-                           
+                            title: Text(
+                              method,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
                           ),
                       ],
                     ),

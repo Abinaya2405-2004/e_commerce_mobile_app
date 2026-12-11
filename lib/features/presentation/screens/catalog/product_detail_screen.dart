@@ -48,6 +48,8 @@ class ProductDetailScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Product details'),
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+
         titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
           fontSize: AppTheme.responsiveFontSize(context, 18),
         ),
@@ -61,18 +63,31 @@ class ProductDetailScreen extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(flex: 5, child: image),
-                    Expanded(flex: 5, child: details),
+                    Expanded(
+                      flex: 5,
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: EdgeInsets.all(AppTheme.storePagePadding),
+                        child: details,
+                      ),
+                    ),
                   ],
                 ),
               ),
             )
-          : Column(
-              children: [
-                AspectRatio(
-                  aspectRatio: AppTheme.productDetailImageAspectRatio,
-                  child: image,
+          : CustomScrollView(
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: AspectRatio(
+                    aspectRatio: AppTheme.productDetailImageAspectRatio,
+                    child: image,
+                  ),
                 ),
-                Expanded(child: details),
+                SliverPadding(
+                  padding: EdgeInsets.all(AppTheme.storePagePadding),
+                  sliver: SliverToBoxAdapter(child: details),
+                ),
               ],
             ),
     );
@@ -114,133 +129,126 @@ class _ProductInformationState extends State<_ProductInformation> {
     final product = widget.product;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(AppTheme.storePagePadding),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: AppTheme.responsiveExtent(context, 10),
-              vertical: AppTheme.responsiveExtent(context, 6),
-            ),
-            decoration: BoxDecoration(
-              color: scheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-            ),
-            child: Text(
-              product.category.toUpperCase(),
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: scheme.onSecondaryContainer,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.1,
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: AppTheme.responsiveExtent(context, 10),
+            vertical: AppTheme.responsiveExtent(context, 6),
+          ),
+          decoration: BoxDecoration(
+            color: scheme.secondaryContainer,
+            borderRadius: BorderRadius.circular(AppTheme.controlRadius),
+          ),
+          child: Text(
+            product.category.toUpperCase(),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: scheme.onSecondaryContainer,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.1,
             ),
           ),
-          SizedBox(height: AppTheme.responsiveExtent(context, 12)),
-          Text(
-            product.title,
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontSize: AppTheme.responsiveFontSize(
-                context,
-                AppTheme.productTitleFontSize,
-              ),
+        ),
+        SizedBox(height: AppTheme.responsiveExtent(context, 12)),
+        Text(
+          product.title,
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontSize: AppTheme.responsiveFontSize(
+              context,
+              AppTheme.productTitleFontSize,
             ),
           ),
-          SizedBox(height: AppTheme.responsiveExtent(context, 10)),
-          Row(
-            children: [
-              Icon(
-                Icons.star_rounded,
-                color: AppTheme.accent,
-                size: AppTheme.responsiveExtent(context, 19),
-              ),
-              SizedBox(width: AppTheme.responsiveExtent(context, 4)),
-              Text(product.rating.toStringAsFixed(1)),
-              if (product.ratingCount > 0) ...[
-                SizedBox(width: AppTheme.responsiveExtent(context, 8)),
-                Text(
-                  '${product.ratingCount} reviews',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+        ),
+        SizedBox(height: AppTheme.responsiveExtent(context, 10)),
+        Row(
+          children: [
+            Icon(
+              Icons.star_rounded,
+              color: AppTheme.accent,
+              size: AppTheme.responsiveExtent(context, 19),
+            ),
+            SizedBox(width: AppTheme.responsiveExtent(context, 4)),
+            Text(product.rating.toStringAsFixed(1)),
+            if (product.ratingCount > 0) ...[
+              SizedBox(width: AppTheme.responsiveExtent(context, 8)),
+              Text(
+                '${product.ratingCount} reviews',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
                 ),
-              ],
-            ],
-          ),
-          SizedBox(height: AppTheme.responsiveExtent(context, 12)),
-          Text(
-            '\$${product.price.toStringAsFixed(2)}',
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontSize: AppTheme.responsiveFontSize(
-                context,
-                AppTheme.productPriceFontSize,
               ),
-              color: scheme.primary,
-              fontWeight: FontWeight.w800,
+            ],
+          ],
+        ),
+        SizedBox(height: AppTheme.responsiveExtent(context, 12)),
+        Text(
+          '\$${product.price.toStringAsFixed(2)}',
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontSize: AppTheme.responsiveFontSize(
+              context,
+              AppTheme.productPriceFontSize,
             ),
+            color: scheme.primary,
+            fontWeight: FontWeight.w800,
           ),
-          SizedBox(height: AppTheme.responsiveExtent(context, 16)),
-          Text('About this item', style: theme.textTheme.titleMedium),
-          SizedBox(height: AppTheme.responsiveExtent(context, 6)),
-          Text(
-            product.description,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              height: 1.55,
-              color: scheme.onSurfaceVariant,
-            ),
+        ),
+        SizedBox(height: AppTheme.responsiveExtent(context, 16)),
+        Text('About this item', style: theme.textTheme.titleMedium),
+        SizedBox(height: AppTheme.responsiveExtent(context, 6)),
+        Text(
+          product.description,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            height: 1.55,
+            color: scheme.onSurfaceVariant,
           ),
-          SizedBox(height: AppTheme.responsiveExtent(context, 22)),
-          Row(
-            children: [
-              Expanded(child: AddToBagButton(product: product)),
-              SizedBox(width: AppTheme.responsiveExtent(context, 7)),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _isBuying ? null : _buyNow,
-                  icon: _isBuying
-                      ? SizedBox(
-                          width: AppTheme.responsiveExtent(context, 16),
-                          height: AppTheme.responsiveExtent(context, 16),
-                          child: const CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : const Icon(Icons.bolt_rounded),
-                  label: const Text('Buy now', maxLines: 1),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: AppTheme.responsiveExtent(context, 7),
-                    ),
-                    textStyle: theme.textTheme.labelLarge?.copyWith(
-                      fontSize: AppTheme.responsiveFontSize(context, 13),
-                    ),
+        ),
+        SizedBox(height: AppTheme.responsiveExtent(context, 22)),
+        Row(
+          children: [
+            Expanded(child: AddToBagButton(product: product)),
+            SizedBox(width: AppTheme.responsiveExtent(context, 7)),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _isBuying ? null : _buyNow,
+                icon: _isBuying
+                    ? SizedBox(
+                        width: AppTheme.responsiveExtent(context, 16),
+                        height: AppTheme.responsiveExtent(context, 16),
+                        child: const CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.bolt_rounded),
+                label: const Text('Buy now', maxLines: 1),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: AppTheme.responsiveExtent(context, 7),
+                  ),
+                  textStyle: theme.textTheme.labelLarge?.copyWith(
+                    fontSize: AppTheme.responsiveFontSize(context, 13),
                   ),
                 ),
               ),
-              SizedBox(width: AppTheme.responsiveExtent(context, 5)),
-              BlocBuilder<ShopBloc, ShopState>(
-                builder: (context, state) {
-                  final isSaved = state.wishlistIds.contains(product.id);
-                  return IconButton.filledTonal(
-                    tooltip: isSaved
-                        ? 'Remove from wishlist'
-                        : 'Add to wishlist',
-                    onPressed: () =>
-                        context.read<ShopBloc>().add(WishlistToggled(product)),
-                    icon: Icon(
-                      isSaved
-                          ? Icons.favorite_rounded
-                          : Icons.favorite_border_rounded,
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-        ],
-      ),
+            ),
+            SizedBox(width: AppTheme.responsiveExtent(context, 5)),
+            BlocBuilder<ShopBloc, ShopState>(
+              builder: (context, state) {
+                final isSaved = state.wishlistIds.contains(product.id);
+                return IconButton.filledTonal(
+                  tooltip: isSaved ? 'Remove from wishlist' : 'Add to wishlist',
+                  onPressed: () =>
+                      context.read<ShopBloc>().add(WishlistToggled(product)),
+                  icon: Icon(
+                    isSaved
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

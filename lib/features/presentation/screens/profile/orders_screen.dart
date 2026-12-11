@@ -30,7 +30,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('My orders')),
+    appBar: AppBar(title: const Text('My orders'), backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+
+        titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
+          fontSize: AppTheme.responsiveFontSize(context, 18),
+        ),),
     body: BlocConsumer<ShopBloc, ShopState>(
       listener: (context, state) {
         if (state.error != null) {

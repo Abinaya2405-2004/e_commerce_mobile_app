@@ -90,27 +90,49 @@ void main() {
       await shopBloc.close();
     });
 
-    final app = MultiBlocProvider(
-      providers: [
-        BlocProvider.value(value: authBloc),
-        BlocProvider.value(value: productsBloc),
-        BlocProvider.value(value: shopBloc),
-      ],
-      child: MaterialApp(theme: AppTheme.light, home: const HomeScreen()),
-    );
+    for (final theme in [AppTheme.light, AppTheme.dark]) {
+      final app = MultiBlocProvider(
+        providers: [
+          BlocProvider.value(value: authBloc),
+          BlocProvider.value(value: productsBloc),
+          BlocProvider.value(value: shopBloc),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: theme.brightness == Brightness.dark
+              ? ThemeMode.dark
+              : ThemeMode.light,
+          home: const HomeScreen(),
+        ),
+      );
 
-    for (final width in [320.0, 390.0, 430.0]) {
-      tester.view.physicalSize = Size(width, 800);
-      tester.view.devicePixelRatio = 1;
-      await tester.pumpWidget(app);
-      await tester.pump(const Duration(milliseconds: 300));
+      for (final width in [320.0, 390.0, 430.0]) {
+        tester.view.physicalSize = Size(width, 800);
+        tester.view.devicePixelRatio = 1;
+        await tester.pumpWidget(app);
+        await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.text('Trending Now'), findsOneWidget);
-      expect(find.text('Electronics'), findsOneWidget);
-      final searchField = tester.widget<TextField>(find.byType(TextField));
-      expect(searchField.textAlignVertical, TextAlignVertical.center);
-      expect(searchField.decoration?.hintStyle?.fontSize, greaterThan(12));
-      expect(tester.takeException(), isNull);
+        expect(find.text('Shop the sale'), findsOneWidget);
+        expect(find.text('THE EVERYDAY\nEDIT'), findsOneWidget);
+        final searchField = tester.widget<TextField>(find.byType(TextField));
+        expect(searchField.textAlignVertical, TextAlignVertical.center);
+        expect(searchField.decoration?.hintStyle?.fontSize, greaterThan(12));
+        await tester.scrollUntilVisible(
+          find.text('Electronics'),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Electronics'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Trending Now'),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('Trending Now'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
     }
   });
 }

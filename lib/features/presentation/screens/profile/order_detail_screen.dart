@@ -24,12 +24,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     super.didChangeDependencies();
     if (_requested) return;
     _requested = true;
-    context.read<ShopBloc>().add(const OrdersRequested());
+    context.read<ShopBloc>().add(const OrdersRequested()  );
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Order details')),
+    appBar: AppBar(title: const Text('Order details'),backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+
+        titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
+          fontSize: AppTheme.responsiveFontSize(context, 18),
+        ),),
     body: BlocBuilder<ShopBloc, ShopState>(
       builder: (context, state) {
         if (state is ShopInitial ||

@@ -66,6 +66,9 @@ class _PromoCarouselState extends State<PromoCarousel> {
   @override
   Widget build(BuildContext context) {
     final scale = AppTheme.responsiveExtent(context, 1);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     return Column(
       children: [
         AspectRatio(
@@ -96,8 +99,11 @@ class _PromoCarouselState extends State<PromoCarousel> {
                   margin: EdgeInsets.symmetric(horizontal: 3 * scale),
                   decoration: BoxDecoration(
                     color: index == _currentPage
-                        ? AppTheme.deepOlive
-                        : AppTheme.secondary.withValues(alpha: 0.48),
+                        ? (isDark ? colors.primary : AppTheme.deepOlive)
+                        : (isDark
+                                  ? colors.onSurfaceVariant
+                                  : AppTheme.secondary)
+                              .withValues(alpha: 0.48),
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -119,8 +125,19 @@ class _PromotionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scale = AppTheme.responsiveExtent(context, 1);
     final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardTextColor = isDark ? colors.onSurface : AppTheme.deepOlive;
+    final labelBackground = isDark
+        ? colors.secondaryContainer
+        : AppTheme.deepOlive;
+    final labelForeground = isDark
+        ? colors.onSecondaryContainer
+        : AppTheme.paper;
+    final buttonBackground = isDark ? colors.primary : AppTheme.deepOlive;
+    final buttonForeground = isDark ? colors.onPrimary : AppTheme.paper;
     return Material(
-      color: const Color(0xFFE7E8C9),
+      color: isDark ? colors.surfaceContainerLow : const Color(0xFFE7E8C9),
       borderRadius: BorderRadius.circular(20 * scale),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -150,13 +167,13 @@ class _PromotionCard extends StatelessWidget {
                           vertical: 3 * scale,
                         ),
                         decoration: BoxDecoration(
-                          color: AppTheme.deepOlive,
+                          color: labelBackground,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           promotion.eyebrow,
                           style: textTheme.labelSmall?.copyWith(
-                            color: AppTheme.paper,
+                            color: labelForeground,
                             fontSize: 9 * scale,
                             fontWeight: FontWeight.w600,
                           ),
@@ -167,7 +184,7 @@ class _PromotionCard extends StatelessWidget {
                         promotion.title,
                         maxLines: 2,
                         style: textTheme.titleMedium?.copyWith(
-                          color: AppTheme.deepOlive,
+                          color: cardTextColor,
                           fontFamily: 'serif',
                           fontSize: 16 * scale,
                           fontWeight: FontWeight.w800,
@@ -179,7 +196,7 @@ class _PromotionCard extends StatelessWidget {
                         promotion.description,
                         maxLines: 2,
                         style: textTheme.bodySmall?.copyWith(
-                          color: AppTheme.deepOlive,
+                          color: cardTextColor,
                           fontSize: 10 * scale,
                           height: 1.12,
                         ),
@@ -188,8 +205,8 @@ class _PromotionCard extends StatelessWidget {
                       TextButton(
                         onPressed: () => context.push('/categories'),
                         style: TextButton.styleFrom(
-                          foregroundColor: AppTheme.paper,
-                          backgroundColor: AppTheme.deepOlive,
+                          foregroundColor: buttonForeground,
+                          backgroundColor: buttonBackground,
                           minimumSize: Size.zero,
                           padding: EdgeInsets.symmetric(
                             horizontal: 10 * scale,
@@ -217,13 +234,15 @@ class _PromotionCard extends StatelessWidget {
                         width: 96 * scale,
                         height: 96 * scale,
                         decoration: BoxDecoration(
-                          color: AppTheme.paper.withValues(alpha: 0.55),
+                          color: isDark
+                              ? colors.surfaceContainerHighest
+                              : AppTheme.paper.withValues(alpha: 0.55),
                           shape: BoxShape.circle,
                         ),
                       ),
                       ColorFiltered(
-                        colorFilter: const ColorFilter.mode(
-                          AppTheme.deepOlive,
+                        colorFilter: ColorFilter.mode(
+                          isDark ? colors.primary : AppTheme.deepOlive,
                           BlendMode.srcIn,
                         ),
                         child: Image.asset(
@@ -239,8 +258,8 @@ class _PromotionCard extends StatelessWidget {
                         child: Container(
                           width: 52 * scale,
                           height: 52 * scale,
-                          decoration: const BoxDecoration(
-                            color: AppTheme.deepOlive,
+                          decoration: BoxDecoration(
+                            color: isDark ? colors.primary : AppTheme.deepOlive,
                             shape: BoxShape.circle,
                           ),
                           child: Center(
@@ -248,7 +267,9 @@ class _PromotionCard extends StatelessWidget {
                               'UP TO\n${promotion.discount}\nOFF',
                               textAlign: TextAlign.center,
                               style: textTheme.labelSmall?.copyWith(
-                                color: AppTheme.paper,
+                                color: isDark
+                                    ? colors.onPrimary
+                                    : AppTheme.paper,
                                 fontSize: 8 * scale,
                                 height: 1.05,
                                 fontWeight: FontWeight.w600,

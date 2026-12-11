@@ -14,7 +14,14 @@ class CategoriesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Categories')),
+      appBar: AppBar(
+        title: const Text('Categories'),
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+
+        titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
+          fontSize: AppTheme.responsiveFontSize(context, 18),
+        ),
+      ),
       body: BlocBuilder<ProductsBloc, ProductsState>(
         builder: (context, state) {
           if ((state is ProductsInitial || state is ProductsLoading) &&
@@ -113,7 +120,12 @@ class CategoriesScreen extends StatelessWidget {
                       ),
                       child: Text(
                         state.activeCategory ?? 'Popular right now',
-                        style: theme.textTheme.titleLarge,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontSize: AppTheme.responsiveFontSize(
+                            context,
+                            AppTheme.productTitleFontSize,
+                          ),
+                        ),
                       ),
                     ),
                   ),

@@ -9,6 +9,7 @@ import '../../blocs/products/products_event.dart';
 import '../../blocs/products/products_state.dart';
 import '../../widgets/product_card.dart';
 import '../../widgets/product_grid.dart';
+import '../../widgets/flash_widget/flash_sale_banner.dart';
 import '../../widgets/promo_carousel.dart';
 import 'home_category_rail.dart';
 import 'home_header.dart';
@@ -29,11 +30,23 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final _search = TextEditingController();
+  @override
+  void initState() {
+    super.initState();
+    // When this screen is (re)entered — from initial load or popping back from
+    // the search screen — reset any active search query so the full product
+    // grid is shown rather than a stale filtered result.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final bloc = context.read<ProductsBloc>();
+      if (bloc.state.searchQuery.isNotEmpty) {
+        bloc.add(const ProductSearchChanged(''));
+      }
+    });
+  }
 
   @override
   void dispose() {
-    _search.dispose();
     super.dispose();
   }
 
@@ -50,13 +63,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-    value: const SystemUiOverlayStyle(
-      statusBarColor: AppTheme.deepOlive,
+    value: SystemUiOverlayStyle(
+      statusBarColor: Theme.of(context).brightness == Brightness.dark
+          ? Theme.of(context).colorScheme.surface
+          : AppTheme.deepOlive,
       statusBarIconBrightness: Brightness.light,
       statusBarBrightness: Brightness.dark,
     ),
     child: Scaffold(
-      backgroundColor: AppTheme.paper,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(
@@ -67,7 +82,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                SliverToBoxAdapter(child: HomeStoreHeader(controller: _search)),
+                SliverToBoxAdapter(child: const HomeStoreHeader()),
                 // SizedBox(height: AppTheme.responsiveExtent(context, 11)),
                 SliverToBoxAdapter(
                   child: SizedBox(
@@ -75,12 +90,23 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
 
+                SliverToBoxAdapter(child: const FlashSaleBanner()),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: AppTheme.responsiveExtent(context, 12),
+                  ),
+                ),
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.symmetric(
                       horizontal: AppTheme.responsiveExtent(context, 3),
                     ),
                     child: const PromoCarousel(),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: AppTheme.responsiveExtent(context, 12),
                   ),
                 ),
                 SliverToBoxAdapter(
@@ -198,6 +224,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 // Main product grid / loading / empty states.
                 BlocBuilder<ProductsBloc, ProductsState>(
+                  buildWhen: (prev, curr) =>
+                      prev.products != curr.products ||
+                      (prev is ProductsInitial || prev is ProductsLoading) !=
+                          (curr is ProductsInitial ||
+                              curr is ProductsLoading) ||
+                      (prev is ProductsFailure) != (curr is ProductsFailure),
                   builder: (context, state) {
                     if ((state is ProductsInitial ||
                             state is ProductsLoading) &&

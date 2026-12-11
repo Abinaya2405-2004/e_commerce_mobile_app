@@ -49,8 +49,22 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final avatarBackground = isDark
+        ? theme.colorScheme.primaryContainer
+        : AppTheme.paper;
+    final avatarForeground = isDark
+        ? theme.colorScheme.onPrimaryContainer
+        : AppTheme.primary;
     return Scaffold(
-      appBar: AppBar(title: const Text('My profile')),
+      appBar: AppBar(
+        title: const Text('My profile'),
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+
+        titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
+          fontSize: AppTheme.responsiveFontSize(context, 18),
+        ),
+      ),
       body: BlocBuilder<AuthBloc, AuthState>(
         builder: (context, state) => Center(
           child: ConstrainedBox(
@@ -76,14 +90,14 @@ class ProfileScreen extends StatelessWidget {
                     children: [
                       CircleAvatar(
                         radius: AppTheme.responsiveExtent(context, 30),
-                        backgroundColor: AppTheme.paper,
-                        foregroundColor: AppTheme.primary,
+                        backgroundColor: avatarBackground,
+                        foregroundColor: avatarForeground,
                         child: Text(
                           state.name.isEmpty
                               ? '?'
                               : state.name[0].toUpperCase(),
                           style: theme.textTheme.headlineSmall?.copyWith(
-                            color: AppTheme.primary,
+                            color: avatarForeground,
                           ),
                         ),
                       ),
@@ -133,7 +147,16 @@ class ProfileScreen extends StatelessWidget {
                         title: 'My orders',
                         onTap: () => context.push('/orders'),
                       ),
-                      const Divider(height: 1, indent: 56),
+                      // const Divider(height: 1, indent: 56),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          return Divider(
+                            height: 1,
+                            indent: constraints.maxWidth * 0.15,
+                            endIndent: constraints.maxWidth * 0.04,
+                          );
+                        },
+                      ),
                       _ProfileLink(
                         icon: Icons.location_on_outlined,
                         title: 'Saved addresses',

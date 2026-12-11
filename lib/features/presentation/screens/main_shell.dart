@@ -159,6 +159,8 @@ class _MainShellState extends State<MainShell>
   @override
   Widget build(BuildContext context) {
     final router = GoRouter.of(context);
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return AnimatedBuilder(
       animation: router.routerDelegate,
       builder: (context, _) => PopScope<Object?>(
@@ -179,7 +181,9 @@ class _MainShellState extends State<MainShell>
                 child: BlocBuilder<ShopBloc, ShopState>(
                   builder: (context, state) => Container(
                     decoration: BoxDecoration(
-                      color: AppTheme.deepOlive,
+                      color: isDark
+                          ? theme.colorScheme.surfaceContainerHigh
+                          : AppTheme.deepOlive,
                       borderRadius: BorderRadius.vertical(
                         top: Radius.circular(AppTheme.cardRadius),
                       ),
@@ -275,9 +279,11 @@ class _MainShellState extends State<MainShell>
     bool hasBadge = false,
   }) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final iconColor = selected
-        ? AppTheme.paper
-        : AppTheme.paper.withValues(alpha: 0.72);
+        ? (isDark ? theme.colorScheme.primary : AppTheme.paper)
+        : (isDark ? theme.colorScheme.onSurfaceVariant : AppTheme.paper)
+              .withValues(alpha: 0.88);
     final iconWidget = Icon(
       selected ? activeIcon : icon,
       size: AppTheme.responsiveExtent(context, 22),
@@ -301,12 +307,16 @@ class _MainShellState extends State<MainShell>
                 height: AppTheme.responsiveExtent(context, 32),
                 decoration: BoxDecoration(
                   color: selected
-                      ? AppTheme.secondary.withValues(alpha: 0.3)
+                      ? (isDark
+                            ? theme.colorScheme.primaryContainer
+                            : AppTheme.secondary.withValues(alpha: 0.3))
                       : Colors.transparent,
                   shape: BoxShape.circle,
                   border: selected
                       ? Border.all(
-                          color: AppTheme.accent.withValues(alpha: 0.72),
+                          color: isDark
+                              ? theme.colorScheme.primary
+                              : AppTheme.accent.withValues(alpha: 0.72),
                         )
                       : null,
                 ),

@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 class StoreNetworkImage extends StatelessWidget {
@@ -15,23 +16,13 @@ class StoreNetworkImage extends StatelessWidget {
   final Widget? errorPlaceholder;
 
   @override
-  Widget build(BuildContext context) => Image.network(
-    url,
+  Widget build(BuildContext context) => CachedNetworkImage(
+    imageUrl: url,
     fit: fit,
-    loadingBuilder: (context, child, progress) {
-      if (progress == null) return child;
-      return placeholder ??
-          Center(
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              value: progress.expectedTotalBytes == null
-                  ? null
-                  : progress.cumulativeBytesLoaded /
-                        progress.expectedTotalBytes!,
-            ),
-          );
-    },
-    errorBuilder: (context, error, stackTrace) =>
+    placeholder: (context, url) =>
+        placeholder ??
+        const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+    errorWidget: (context, url, error) =>
         errorPlaceholder ??
         Center(
           child: Icon(

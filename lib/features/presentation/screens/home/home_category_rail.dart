@@ -26,10 +26,14 @@ class HomeCategoryRail extends StatelessWidget {
         itemBuilder: (context, index) {
           final category = categories[index];
           final asset = _categoryAsset(category);
+          final colors = Theme.of(context).colorScheme;
+          final isDark = Theme.of(context).brightness == Brightness.dark;
           return SizedBox(
             width: AppTheme.responsiveExtent(context, 66),
             child: Material(
-              color: const Color(0xFFF0E8CC),
+              color: isDark
+                  ? colors.surfaceContainerHigh
+                  : const Color(0xFFF0E8CC),
               borderRadius: BorderRadius.circular(13),
               child: InkWell(
                 borderRadius: BorderRadius.circular(13),
@@ -48,8 +52,8 @@ class HomeCategoryRail extends StatelessWidget {
                     children: [
                       if (asset != null)
                         ColorFiltered(
-                          colorFilter: const ColorFilter.mode(
-                            AppTheme.deepOlive,
+                          colorFilter: ColorFilter.mode(
+                            isDark ? colors.primary : AppTheme.deepOlive,
                             BlendMode.srcIn,
                           ),
                           child: Image.asset(
@@ -63,7 +67,7 @@ class HomeCategoryRail extends StatelessWidget {
                         Icon(
                           _categoryIcon(category),
                           size: AppTheme.responsiveExtent(context, 25),
-                          color: AppTheme.deepOlive,
+                          color: isDark ? colors.primary : AppTheme.deepOlive,
                         ),
                       SizedBox(height: AppTheme.responsiveExtent(context, 3)),
                       Text(
@@ -73,7 +77,7 @@ class HomeCategoryRail extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           fontSize: AppTheme.responsiveFontSize(context, 8),
-                          color: AppTheme.deepOlive,
+                          color: isDark ? colors.onSurface : AppTheme.deepOlive,
                         ),
                       ),
                     ],

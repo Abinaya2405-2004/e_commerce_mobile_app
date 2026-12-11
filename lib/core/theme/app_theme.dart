@@ -90,9 +90,21 @@ abstract final class AppTheme {
           seedColor: primary,
           brightness: Brightness.dark,
         ).copyWith(
-          primary: const Color(0xFFC5D79A),
-          secondary: const Color(0xFFA9BC7A),
+          primary: const Color(0xFFBDD295),
+          onPrimary: const Color(0xFF20291A),
+          primaryContainer: const Color(0xFF35472D),
+          onPrimaryContainer: const Color(0xFFE4EED6),
+          secondary: const Color(0xFFAFC28A),
+          onSecondary: const Color(0xFF27311F),
+          secondaryContainer: const Color(0xFF29382B),
+          onSecondaryContainer: const Color(0xFFE1E9D8),
           tertiary: const Color(0xFFE4BA78),
+          onTertiary: const Color(0xFF302511),
+          surface: const Color(0xFF121812),
+          onSurface: const Color(0xFFE9EEE4),
+          onSurfaceVariant: const Color(0xFFBAC5B4),
+          outline: const Color(0xFF899681),
+          outlineVariant: const Color(0xFF424E43),
         );
     return _build(scheme);
   }

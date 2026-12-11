@@ -20,12 +20,16 @@ class AuthFlowLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: Colors.transparent,
       ),
       child: Scaffold(
-        backgroundColor: AppTheme.deepOlive,
+        backgroundColor: isDark
+            ? theme.colorScheme.surface
+            : AppTheme.deepOlive,
         body: SafeArea(
           top: false,
           child: LayoutBuilder(
@@ -41,7 +45,11 @@ class AuthFlowLayout extends StatelessWidget {
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: CustomPaint(
-                    painter: const AuthBackgroundPainter(),
+                    painter: AuthBackgroundPainter(
+                      backgroundColor: isDark
+                          ? theme.colorScheme.surface
+                          : AppTheme.paper,
+                    ),
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(
                         sidePadding,

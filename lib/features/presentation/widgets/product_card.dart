@@ -58,36 +58,30 @@ class ProductCard extends StatelessWidget {
                     Positioned(
                       right: imagePadding * 0.5,
                       top: imagePadding * 0.5,
-                      child: BlocBuilder<ShopBloc, ShopState>(
-                        buildWhen: (prev, curr) =>
-                            prev.wishlistIds.contains(product.id) !=
-                            curr.wishlistIds.contains(product.id),
-                        builder: (context, state) {
-                          final isSaved = state.wishlistIds.contains(
-                            product.id,
-                          );
-                          return Material(
-                            color: colorScheme.surface.withValues(alpha: 0.94),
-                            shape: const CircleBorder(),
-                            child: IconButton(
-                              visualDensity: VisualDensity.compact,
-                              tooltip: isSaved
-                                  ? 'Remove from wishlist'
-                                  : 'Add to wishlist',
-                              icon: Icon(
-                                isSaved
-                                    ? Icons.favorite_rounded
-                                    : Icons.favorite_border_rounded,
-                                color: isSaved
-                                    ? colorScheme.primary
-                                    : colorScheme.onSurfaceVariant,
-                              ),
-                              onPressed: () => context.read<ShopBloc>().add(
-                                WishlistToggled(product),
-                              ),
+                      child: BlocSelector<ShopBloc, ShopState, bool>(
+                        selector: (state) =>
+                            state.wishlistIds.contains(product.id),
+                        builder: (context, isSaved) => Material(
+                          color: colorScheme.surface.withValues(alpha: 0.94),
+                          shape: const CircleBorder(),
+                          child: IconButton(
+                            visualDensity: VisualDensity.compact,
+                            tooltip: isSaved
+                                ? 'Remove from wishlist'
+                                : 'Add to wishlist',
+                            icon: Icon(
+                              isSaved
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_border_rounded,
+                              color: isSaved
+                                  ? colorScheme.primary
+                                  : colorScheme.onSurfaceVariant,
                             ),
-                          );
-                        },
+                            onPressed: () => context.read<ShopBloc>().add(
+                              WishlistToggled(product),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                     Positioned(

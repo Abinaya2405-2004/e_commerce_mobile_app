@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 
 class AuthBackgroundPainter extends CustomPainter {
-  const AuthBackgroundPainter();
+  const AuthBackgroundPainter({this.backgroundColor = AppTheme.paper});
+
+  final Color backgroundColor;
 
   @override
   void paint(Canvas canvas, Size size) {
     final bounds = Offset.zero & size;
-    canvas.drawRect(bounds, Paint()..color = AppTheme.paper);
+    canvas.drawRect(bounds, Paint()..color = backgroundColor);
 
     final upperWave = Path()
       ..moveTo(0, 0)
@@ -141,5 +143,6 @@ class AuthBackgroundPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant AuthBackgroundPainter oldDelegate) => false;
+  bool shouldRepaint(covariant AuthBackgroundPainter oldDelegate) =>
+      backgroundColor != oldDelegate.backgroundColor;
 }
