@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/rendering.dart';
 import 'package:go_router/go_router.dart';
@@ -8,8 +9,8 @@ import '../blocs/shop/shop_bloc.dart';
 import '../blocs/shop/shop_state.dart';
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key, required this.child});
-  final Widget child;
+  const MainShell({super.key, required this.navigationShell});
+  final StatefulNavigationShell navigationShell;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -17,14 +18,7 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell>
     with SingleTickerProviderStateMixin {
-  static const _routes = [
-    '/home',
-    '/categories',
-    '/wishlist',
-    '/cart',
-    '/profile',
-  ];
-
+  late final List<int> _branchHistory;
   late final AnimationController _navigationAnimation;
   late final Animation<double> _navigationFade;
   late final Animation<Offset> _navigationSlide;
@@ -32,6 +26,7 @@ class _MainShellState extends State<MainShell>
   @override
   void initState() {
     super.initState();
+    _branchHistory = [widget.navigationShell.currentIndex];
     _navigationAnimation = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 260),
@@ -54,6 +49,12 @@ class _MainShellState extends State<MainShell>
   void dispose() {
     _navigationAnimation.dispose();
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant MainShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _recordBranch(widget.navigationShell.currentIndex);
   }
 
   bool _onScroll(ScrollNotification notification) {
@@ -97,97 +98,161 @@ class _MainShellState extends State<MainShell>
     }
   }
 
-  int _locationIndex(BuildContext context) {
-    final location = GoRouterState.of(context).matchedLocation;
-    if (location.startsWith('/categories')) return 1;
-    if (location.startsWith('/wishlist')) return 2;
-    if (location.startsWith('/cart')) return 3;
-    if (location.startsWith('/profile')) return 4;
-    return 0;
+  void _selectBranch(int index) {
+    if (index == widget.navigationShell.currentIndex) return;
+    _recordBranch(index);
+    widget.navigationShell.goBranch(index);
+  }
+
+  void _recordBranch(int index) {
+    if (_branchHistory.last == index) return;
+    _branchHistory
+      ..remove(index)
+      ..add(index);
+  }
+
+  void _handleBack(bool didPop) {
+    if (didPop) return;
+
+    final currentIndex = widget.navigationShell.currentIndex;
+    while (_branchHistory.length > 1) {
+      _branchHistory.removeLast();
+      final previousIndex = _branchHistory.last;
+      if (previousIndex != currentIndex) {
+        widget.navigationShell.goBranch(previousIndex);
+        return;
+      }
+    }
+
+    if (currentIndex != 0) {
+      _branchHistory
+        ..clear()
+        ..add(0);
+      widget.navigationShell.goBranch(0);
+      return;
+    }
+
+    _confirmExit();
+  }
+
+  Future<void> _confirmExit() async {
+    final shouldExit = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Exit app?'),
+        content: const Text('Do you want to exit the app?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Exit'),
+          ),
+        ],
+      ),
+    );
+    if (shouldExit == true) await SystemNavigator.pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    final index = _locationIndex(context);
-    return Scaffold(
-      body: NotificationListener<ScrollNotification>(
-        onNotification: _onScroll,
-        child: widget.child,
-      ),
-      bottomNavigationBar: SizeTransition(
-        sizeFactor: _navigationAnimation,
-        axisAlignment: 1,
-        child: FadeTransition(
-          opacity: _navigationFade,
-          child: SlideTransition(
-            position: _navigationSlide,
-            child: BlocBuilder<ShopBloc, ShopState>(
-              builder: (context, state) => Container(
-                decoration: BoxDecoration(
-                  color: AppTheme.deepOlive,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(AppTheme.cardRadius),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.12),
-                      blurRadius: AppTheme.responsiveExtent(context, 14),
-                      offset: Offset(0, -AppTheme.responsiveExtent(context, 3)),
-                    ),
-                  ],
-                ),
-                child: SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: AppTheme.responsiveExtent(context, 6),
-                      vertical: AppTheme.responsiveExtent(context, 5),
-                    ),
-                    child: Row(
-                      children: [
-                        _destination(
-                          context,
-                          index: 0,
-                          selected: index == 0,
-                          label: 'Home',
-                          icon: Icons.home_outlined,
-                          activeIcon: Icons.home_rounded,
-                        ),
-                        _destination(
-                          context,
-                          index: 1,
-                          selected: index == 1,
-                          label: 'Categories',
-                          icon: Icons.grid_view_outlined,
-                          activeIcon: Icons.grid_view_rounded,
-                        ),
-                        _destination(
-                          context,
-                          index: 2,
-                          selected: index == 2,
-                          label: 'Wishlist',
-                          icon: Icons.favorite_border_rounded,
-                          activeIcon: Icons.favorite_rounded,
-                          hasBadge: state.wishlistIds.isNotEmpty,
-                        ),
-                        _destination(
-                          context,
-                          index: 3,
-                          selected: index == 3,
-                          label: 'Cart',
-                          icon: Icons.shopping_bag_outlined,
-                          activeIcon: Icons.shopping_bag_rounded,
-                          badgeCount: state.cartCount,
-                        ),
-                        _destination(
-                          context,
-                          index: 4,
-                          selected: index == 4,
-                          label: 'Profile',
-                          icon: Icons.person_outline_rounded,
-                          activeIcon: Icons.person_rounded,
+    final router = GoRouter.of(context);
+    return AnimatedBuilder(
+      animation: router.routerDelegate,
+      builder: (context, _) => PopScope<Object?>(
+        canPop: router.canPop(),
+        onPopInvokedWithResult: (didPop, _) => _handleBack(didPop),
+        child: Scaffold(
+          body: NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: widget.navigationShell,
+          ),
+          bottomNavigationBar: SizeTransition(
+            sizeFactor: _navigationAnimation,
+            axisAlignment: 1,
+            child: FadeTransition(
+              opacity: _navigationFade,
+              child: SlideTransition(
+                position: _navigationSlide,
+                child: BlocBuilder<ShopBloc, ShopState>(
+                  builder: (context, state) => Container(
+                    decoration: BoxDecoration(
+                      color: AppTheme.deepOlive,
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(AppTheme.cardRadius),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.12),
+                          blurRadius: AppTheme.responsiveExtent(context, 14),
+                          offset: Offset(
+                            0,
+                            -AppTheme.responsiveExtent(context, 3),
+                          ),
                         ),
                       ],
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: AppTheme.responsiveExtent(context, 6),
+                          vertical: AppTheme.responsiveExtent(context, 5),
+                        ),
+                        child: Row(
+                          children: [
+                            _destination(
+                              context,
+                              index: 0,
+                              selected:
+                                  widget.navigationShell.currentIndex == 0,
+                              label: 'Home',
+                              icon: Icons.home_outlined,
+                              activeIcon: Icons.home_rounded,
+                            ),
+                            _destination(
+                              context,
+                              index: 1,
+                              selected:
+                                  widget.navigationShell.currentIndex == 1,
+                              label: 'Categories',
+                              icon: Icons.grid_view_outlined,
+                              activeIcon: Icons.grid_view_rounded,
+                            ),
+                            _destination(
+                              context,
+                              index: 2,
+                              selected:
+                                  widget.navigationShell.currentIndex == 2,
+                              label: 'Wishlist',
+                              icon: Icons.favorite_border_rounded,
+                              activeIcon: Icons.favorite_rounded,
+                              hasBadge: state.wishlistIds.isNotEmpty,
+                            ),
+                            _destination(
+                              context,
+                              index: 3,
+                              selected:
+                                  widget.navigationShell.currentIndex == 3,
+                              label: 'Cart',
+                              icon: Icons.shopping_bag_outlined,
+                              activeIcon: Icons.shopping_bag_rounded,
+                              badgeCount: state.cartCount,
+                            ),
+                            _destination(
+                              context,
+                              index: 4,
+                              selected:
+                                  widget.navigationShell.currentIndex == 4,
+                              label: 'Profile',
+                              icon: Icons.person_outline_rounded,
+                              activeIcon: Icons.person_rounded,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -221,7 +286,7 @@ class _MainShellState extends State<MainShell>
     return Expanded(
       child: InkWell(
         borderRadius: BorderRadius.circular(AppTheme.controlRadius),
-        onTap: () => context.go(_routes[index]),
+        onTap: () => _selectBranch(index),
         child: Padding(
           padding: EdgeInsets.symmetric(
             vertical: AppTheme.responsiveExtent(context, 3),

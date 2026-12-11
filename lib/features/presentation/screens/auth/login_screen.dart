@@ -21,7 +21,7 @@ class LoginScreen extends StatelessWidget {
       footer: AuthFlowFooter(
         prompt: "Don't have an account?",
         actionLabel: 'Create Account',
-        onPressed: () => context.go('/register'),
+        onPressed: () => context.push('/register'),
         prominent: true,
       ),
     );

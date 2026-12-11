@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../blocs/auth/auth_bloc.dart';
@@ -97,7 +98,7 @@ class _LoginFormState extends State<LoginForm> {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: () => _showPasswordResetInfo(context),
+                  onPressed: () => context.push('/forgot-password'),
                   style: TextButton.styleFrom(
                     foregroundColor: colors.primary,
                     padding: EdgeInsets.symmetric(
@@ -119,27 +120,34 @@ class _LoginFormState extends State<LoginForm> {
               ),
               SizedBox(height: AppTheme.responsiveExtent(context, 14)),
               BlocBuilder<AuthBloc, AuthState>(
-                builder: (context, state) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (state.error != null) ...[
-                      Text(
-                        state.error!,
-                        style: TextStyle(
-                          color: colors.error,
-                          fontSize: AppTheme.responsiveFontSize(context, 13),
+                builder: (context, state) {
+                  final error = state is AuthFailure &&
+                          (state.source == AuthFailureSource.login ||
+                              state.source == AuthFailureSource.session)
+                      ? state.error
+                      : null;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (error != null) ...[
+                        Text(
+                          error,
+                          style: TextStyle(
+                            color: colors.error,
+                            fontSize: AppTheme.responsiveFontSize(context, 13),
+                          ),
+                          textAlign: TextAlign.center,
                         ),
-                        textAlign: TextAlign.center,
+                        SizedBox(height: AppTheme.responsiveExtent(context, 8)),
+                      ],
+                      OliveGradientButton(
+                        label: 'Login',
+                        isLoading: state is AuthLoading,
+                        onPressed: _submit,
                       ),
-                      SizedBox(height: AppTheme.responsiveExtent(context, 8)),
                     ],
-                    OliveGradientButton(
-                      label: 'Login',
-                      isLoading: state is AuthLoading,
-                      onPressed: _submit,
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
             ],
           ),
@@ -147,7 +155,6 @@ class _LoginFormState extends State<LoginForm> {
       ),
     );
   }
-
   TextStyle? _inputTextStyle(BuildContext context) =>
       Theme.of(context).textTheme.bodyMedium?.copyWith(
         fontSize: AppTheme.responsiveFontSize(context, AppTheme.authInputSize),
@@ -183,22 +190,6 @@ class _LoginFormState extends State<LoginForm> {
     if (!formKey.currentState!.validate()) return;
     context.read<AuthBloc>().add(
       LoginSubmitted(email: email.text, password: password.text),
-    );
-  }
-
-  Future<void> _showPasswordResetInfo(BuildContext context) {
-    return showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Forgot password?'),
-        content: const Text('Password reset is not available yet.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
     );
   }
 }

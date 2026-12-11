@@ -59,7 +59,7 @@ class AuthRepository {
     try {
       await api.login(username: username, password: password);
     } on ApiException {
-      return 'No local account found. Register first or use valid demo credentials.';
+      return 'No account found. Register first or use valid credentials.';
     }
 
     final id = await localDataSource.addUser(
@@ -76,6 +76,16 @@ class AuthRepository {
   }
 
   Future<void> logout() => localDataSource.clearSession();
+
+  Future<void> sendPasswordResetEmail({required String email}) async {
+    if (email.trim().isEmpty) {
+      throw const ApiException('Enter your email address.');
+    }
+    throw const ApiException(
+      'Password reset is not configured for the current sign-in service, '
+      'so no reset email was sent.',
+    );
+  }
 
   String _hash(String password) =>
       sha256.convert(utf8.encode(password)).toString();

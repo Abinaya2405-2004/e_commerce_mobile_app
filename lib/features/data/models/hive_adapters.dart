@@ -93,13 +93,14 @@ class AddressAdapter extends TypeAdapter<Address> {
       line1: _readString(fields, 4),
       city: _readString(fields, 5),
       postalCode: _readString(fields, 6),
+      state: fields[7] as String? ?? '',
     );
   }
 
   @override
   void write(BinaryWriter writer, Address value) {
     writer
-      ..writeByte(7)
+      ..writeByte(8)
       ..writeByte(0)
       ..write(value.id)
       ..writeByte(1)
@@ -113,7 +114,9 @@ class AddressAdapter extends TypeAdapter<Address> {
       ..writeByte(5)
       ..write(value.city)
       ..writeByte(6)
-      ..write(value.postalCode);
+      ..write(value.postalCode)
+      ..writeByte(7)
+      ..write(value.state);
   }
 }
 

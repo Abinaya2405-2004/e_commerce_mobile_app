@@ -10,6 +10,42 @@ import '../../blocs/auth/auth_state.dart';
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final shouldSignOut = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: Icon(
+          Icons.logout_rounded,
+          color: Theme.of(dialogContext).colorScheme.primary,
+        ),
+        title: const Text('Sign Out'),
+        content: const Text('Are you sure you want to sign out?'),
+        actions: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Ok'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    if (shouldSignOut == true && context.mounted) {
+      context.read<AuthBloc>().add(const LogoutRequested());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -108,10 +144,9 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 SizedBox(height: AppTheme.responsiveExtent(context, 14)),
                 OutlinedButton.icon(
-                  onPressed: () =>
-                      context.read<AuthBloc>().add(const LogoutRequested()),
+                  onPressed: () => _confirmSignOut(context),
                   icon: const Icon(Icons.logout_rounded),
-                  label: const Text('Sign out'),
+                  label: const Text('Sign Out'),
                 ),
               ],
             ),

@@ -32,7 +32,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         emit(const AuthUnauthenticated());
       }
     } on Exception catch (error) {
-      emit(AuthFailure('Could not restore your session: $error'));
+      emit(
+        AuthFailure(
+          'Could not restore your session: $error',
+          source: AuthFailureSource.session,
+        ),
+      );
     }
   }
 
@@ -44,12 +49,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         password: event.password,
       );
       if (error != null) {
-        emit(AuthFailure(error));
+        emit(AuthFailure(error, source: AuthFailureSource.login));
         return;
       }
       final userId = repository.userId;
       if (userId == null) {
-        emit(const AuthFailure('Your session could not be saved.'));
+        emit(
+          const AuthFailure(
+            'Your session could not be saved.',
+            source: AuthFailureSource.login,
+          ),
+        );
         return;
       }
       emit(
@@ -60,7 +70,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         ),
       );
     } on Exception catch (error) {
-      emit(AuthFailure('Login failed: $error'));
+      emit(
+        AuthFailure(
+          'Login failed: $error',
+          source: AuthFailureSource.login,
+        ),
+      );
     }
   }
 
@@ -76,12 +91,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         password: event.password,
       );
       if (error != null) {
-        emit(AuthFailure(error));
+        emit(AuthFailure(error, source: AuthFailureSource.registration));
         return;
       }
       emit(const AuthRegistrationSuccess());
     } on Exception catch (error) {
-      emit(AuthFailure('Account could not be created: $error'));
+      emit(
+        AuthFailure(
+          'Account could not be created: $error',
+          source: AuthFailureSource.registration,
+        ),
+      );
     }
   }
 
@@ -98,7 +118,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await repository.logout();
       emit(const AuthUnauthenticated());
     } on Exception catch (error) {
-      emit(AuthFailure('Sign out failed: $error'));
+      emit(
+        AuthFailure(
+          'Sign out failed: $error',
+          source: AuthFailureSource.logout,
+        ),
+      );
     }
   }
 }

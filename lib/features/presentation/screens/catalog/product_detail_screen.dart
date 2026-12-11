@@ -46,7 +46,12 @@ class ProductDetailScreen extends StatelessWidget {
     );
     final details = _ProductInformation(product: product);
     return Scaffold(
-      appBar: AppBar(title: const Text('Product details')),
+      appBar: AppBar(
+        title: const Text('Product details'),
+        titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
+          fontSize: AppTheme.responsiveFontSize(context, 18),
+        ),
+      ),
       body: wide
           ? Center(
               child: ConstrainedBox(

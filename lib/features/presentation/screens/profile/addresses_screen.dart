@@ -1,6 +1,7 @@
 // ignore_for_file: unnecessary_underscores
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../data/models/shop_models.dart';
@@ -28,10 +29,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
   }
 
   Future<void> _addAddress() async {
-    final input = await showDialog<AddressInput>(
-      context: context,
-      builder: (_) => const _AddressDialog(),
-    );
+    final input = await context.push<AddressInput>('/addresses/add');
     if (input == null || !mounted) return;
     context.read<ShopBloc>().add(AddressAdded(input));
   }
@@ -105,8 +103,9 @@ class _AddressesScreenState extends State<AddressesScreen> {
                     ),
                     title: Text(address.label),
                     subtitle: Text(
-                      '${address.name}\n${address.line1}, ${address.city} '
-                      '${address.postalCode}\n${address.phone}',
+                      '${address.name}\n${address.line1}, '
+                      '${address.cityStatePostalCode}\n'
+                      '${address.phone}',
                     ),
                     isThreeLine: true,
                     trailing: PopupMenuButton<String>(
@@ -158,6 +157,7 @@ class _EditAddressDialogState extends State<_EditAddressDialog> {
       TextEditingController(text: widget.address.line1),
       TextEditingController(text: widget.address.city),
       TextEditingController(text: widget.address.postalCode),
+      TextEditingController(text: widget.address.state),
     ];
   }
 
@@ -182,41 +182,7 @@ class _EditAddressDialogState extends State<_EditAddressDialog> {
       line1: _controllers[3].text,
       city: _controllers[4].text,
       postalCode: _controllers[5].text,
-    ),
-  );
-}
-
-class _AddressDialog extends StatefulWidget {
-  const _AddressDialog();
-
-  @override
-  State<_AddressDialog> createState() => _AddressDialogState();
-}
-
-class _AddressDialogState extends State<_AddressDialog> {
-  final _form = GlobalKey<FormState>();
-  final _controllers = List.generate(6, (_) => TextEditingController());
-
-  @override
-  void dispose() {
-    for (final controller in _controllers) {
-      controller.dispose();
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => _AddressFormDialog(
-    title: 'Add address',
-    controllers: _controllers,
-    form: _form,
-    onSave: () => AddressInput(
-      label: _controllers[0].text,
-      name: _controllers[1].text,
-      phone: _controllers[2].text,
-      line1: _controllers[3].text,
-      city: _controllers[4].text,
-      postalCode: _controllers[5].text,
+      state: _controllers[6].text,
     ),
   );
 }
@@ -243,6 +209,7 @@ class _AddressFormDialog<T> extends StatelessWidget {
       'Address',
       'City',
       'Postal code',
+      'State',
     ];
     return AlertDialog(
       title: Text(title),

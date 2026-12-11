@@ -11,6 +11,7 @@ import 'package:e_commerce/features/presentation/screens/main_shell.dart';
 import 'package:e_commerce/features/presentation/screens/splash_screen.dart';
 import 'package:e_commerce/features/presentation/widgets/promo_carousel.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -123,46 +124,11 @@ void main() {
           ),
         ),
       );
-      final router = GoRouter(
-        initialLocation: '/home',
-        routes: [
-          ShellRoute(
-            builder: (_, _, child) => MainShell(child: child),
-            routes: [
-              GoRoute(
-                path: '/home',
-                builder: (_, _) => Scaffold(
-                  body: ListView.builder(
-                    itemCount: 30,
-                    itemBuilder: (_, index) =>
-                        ListTile(title: Text('Feed $index')),
-                  ),
-                ),
-              ),
-              GoRoute(
-                path: '/categories',
-                builder: (_, _) =>
-                    const Scaffold(body: Text('Categories page')),
-              ),
-              GoRoute(
-                path: '/wishlist',
-                builder: (_, _) => const Scaffold(body: Text('Wishlist page')),
-              ),
-              GoRoute(
-                path: '/cart',
-                builder: (_, _) => const Scaffold(body: Text('Cart page')),
-              ),
-              GoRoute(
-                path: '/profile',
-                builder: (_, _) => const Scaffold(body: Text('Profile page')),
-              ),
-            ],
-          ),
-          GoRoute(
-            path: '/checkout',
-            builder: (_, _) => const Scaffold(body: Text('Checkout page')),
-          ),
-        ],
+      final router = _shellRouter(
+        home: ListView.builder(
+          itemCount: 30,
+          itemBuilder: (_, index) => ListTile(title: Text('Feed $index')),
+        ),
       );
       addTearDown(router.dispose);
       addTearDown(shopBloc.close);
@@ -203,6 +169,244 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Cart page'), findsOneWidget);
       expect(tester.takeException(), isNull);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Categories page'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Open Product'), findsOneWidget);
     },
   );
+
+  testWidgets('Android back pops pushed routes and confirms exit at home', (
+    tester,
+  ) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+
+    final shopBloc = _newShopBloc();
+    final router = _shellRouter(home: const Text('Home page'));
+    addTearDown(router.dispose);
+    addTearDown(shopBloc.close);
+
+    var exited = false;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemNavigator.pop') exited = true;
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    await tester.pumpWidget(
+      BlocProvider.value(
+        value: shopBloc,
+        child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Open Product'));
+    await tester.pumpAndSettle();
+    expect(find.text('Product details'), findsOneWidget);
+    expect(find.text('Home'), findsNothing);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Home page'), findsOneWidget);
+    await tester.tap(find.text('Cart'));
+    await tester.pumpAndSettle();
+    expect(find.text('Cart page'), findsOneWidget);
+
+    await tester.tap(find.text('Open Checkout'));
+    await tester.pumpAndSettle();
+    expect(find.text('Checkout page'), findsOneWidget);
+
+    await tester.tap(find.text('Open Add Address'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add Address page'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Checkout page'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Cart page'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Home page'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Do you want to exit the app?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Home page'), findsOneWidget);
+    expect(exited, isFalse);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Exit'));
+    await tester.pumpAndSettle();
+    expect(exited, isTrue);
+  });
+
+  testWidgets('iOS edge swipe returns to the previous route', (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+
+    final shopBloc = _newShopBloc();
+    final router = _shellRouter(home: const Text('Home page'));
+    addTearDown(router.dispose);
+    addTearDown(shopBloc.close);
+
+    await tester.pumpWidget(
+      BlocProvider.value(
+        value: shopBloc,
+        child: MaterialApp.router(
+          theme: AppTheme.light.copyWith(platform: TargetPlatform.iOS),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Open Product'));
+    await tester.pumpAndSettle();
+    expect(find.text('Product details'), findsOneWidget);
+    expect(find.text('Home'), findsNothing);
+
+    final gesture = await tester.startGesture(const Offset(1, 400));
+    await gesture.moveBy(
+      const Offset(320, 0),
+      timeStamp: const Duration(milliseconds: 250),
+    );
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Home page'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
+
+GoRouter _shellRouter({required Widget home}) => GoRouter(
+  initialLocation: '/home',
+  routes: [
+    StatefulShellRoute.indexedStack(
+      builder: (_, _, navigationShell) =>
+          MainShell(navigationShell: navigationShell),
+      branches: [
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/home',
+              builder: (context, _) => Scaffold(
+                body: Column(
+                  children: [
+                    TextButton(
+                      onPressed: () => context.push('/product/1'),
+                      child: const Text('Open Product'),
+                    ),
+                    Expanded(child: home),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/categories',
+              builder: (_, _) => const Scaffold(body: Text('Categories page')),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/wishlist',
+              builder: (_, _) => const Scaffold(body: Text('Wishlist page')),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/cart',
+              builder: (context, _) => Scaffold(
+                body: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('Cart page'),
+                      TextButton(
+                        onPressed: () => context.push('/checkout'),
+                        child: const Text('Open Checkout'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/profile',
+              builder: (_, _) => const Scaffold(body: Text('Profile page')),
+            ),
+          ],
+        ),
+      ],
+    ),
+    GoRoute(
+      path: '/product/:id',
+      builder: (_, _) => const Scaffold(body: Text('Product details')),
+    ),
+    GoRoute(
+      path: '/checkout',
+      builder: (context, _) => Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Checkout page'),
+              TextButton(
+                onPressed: () => context.push('/addresses/add'),
+                child: const Text('Open Add Address'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+    GoRoute(
+      path: '/addresses/add',
+      builder: (_, _) => const Scaffold(body: Text('Add Address page')),
+    ),
+  ],
+);
+
+ShopBloc _newShopBloc() => ShopBloc(
+  ShopRepository(
+    HiveShopLocalDataSource(
+      cartBox: _cart,
+      wishlistBox: _wishlist,
+      addressBox: _addresses,
+      orderBox: _orders,
+    ),
+  ),
+);

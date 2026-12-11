@@ -40,6 +40,7 @@ class Address {
     required this.line1,
     required this.city,
     required this.postalCode,
+    this.state = '',
   });
 
   final int id;
@@ -49,6 +50,13 @@ class Address {
   final String line1;
   final String city;
   final String postalCode;
+  final String state;
+
+  String get cityStatePostalCode => [
+    city,
+    if (state.trim().isNotEmpty) state,
+    postalCode,
+  ].join(', ');
 
   factory Address.fromMap(Map<String, dynamic> map) => Address(
     id: map['id'] as int,
@@ -58,6 +66,7 @@ class Address {
     line1: map['line1'] as String,
     city: map['city'] as String,
     postalCode: map['postal_code'] as String,
+    state: map['state'] as String? ?? '',
   );
 
   Map<String, dynamic> toJson() => {
@@ -67,6 +76,7 @@ class Address {
     'phone': phone,
     'line1': line1,
     'city': city,
+    'state': state,
     'postalCode': postalCode,
   };
 }
@@ -79,6 +89,7 @@ class AddressInput {
     required this.line1,
     required this.city,
     required this.postalCode,
+    this.state = '',
   });
 
   final String label;
@@ -87,6 +98,7 @@ class AddressInput {
   final String line1;
   final String city;
   final String postalCode;
+  final String state;
 }
 
 class CustomerOrder {

@@ -43,6 +43,10 @@ class AuthRegistrationSuccess extends AuthState {
   const AuthRegistrationSuccess();
 }
 
+enum AuthFailureSource { session, login, registration, logout }
+
 class AuthFailure extends AuthState {
-  const AuthFailure(String error) : super(error: error);
+  const AuthFailure(String error, {required this.source}) : super(error: error);
+
+  final AuthFailureSource source;
 }

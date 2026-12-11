@@ -30,10 +30,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Future<void> _addAddress() async {
-    final input = await showDialog<AddressInput>(
-      context: context,
-      builder: (_) => const _AddressDialog(),
-    );
+    final input = await context.push<AddressInput>('/addresses/add');
     if (input == null || !mounted) return;
     context.read<ShopBloc>().add(AddressAdded(input));
   }
@@ -120,8 +117,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               value: address.id,
                               title: Text(address.label),
                               subtitle: Text(
-                                '${address.name}\n${address.line1}, ${address.city}, '
-                                '${address.postalCode}\n${address.phone}',
+                                '${address.name}\n${address.line1}, '
+                                '${address.cityStatePostalCode}\n'
+                                '${address.phone}',
                               ),
                               secondary: const Icon(Icons.location_on_outlined),
                             ),
@@ -163,7 +161,12 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(bottom: AppTheme.responsiveExtent(context, 10)),
-    child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+    child: Text(
+      title,
+      style: Theme.of(
+        context,
+      ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+    ),
   );
 }
 
@@ -262,87 +265,6 @@ class _PriceRow extends StatelessWidget {
           Text('\$${amount.toStringAsFixed(2)}', style: style),
         ],
       ),
-    );
-  }
-}
-
-class _AddressDialog extends StatefulWidget {
-  const _AddressDialog();
-
-  @override
-  State<_AddressDialog> createState() => _AddressDialogState();
-}
-
-class _AddressDialogState extends State<_AddressDialog> {
-  final _form = GlobalKey<FormState>();
-  final _controllers = List.generate(6, (_) => TextEditingController());
-
-  @override
-  void dispose() {
-    for (final controller in _controllers) {
-      controller.dispose();
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    const labels = [
-      'Label',
-      'Full name',
-      'Phone',
-      'Address',
-      'City',
-      'Postal code',
-    ];
-    return AlertDialog(
-      title: const Text('Add address'),
-      content: SingleChildScrollView(
-        child: Form(
-          key: _form,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var index = 0; index < _controllers.length; index++)
-                Padding(
-                  padding: EdgeInsets.only(
-                    bottom: AppTheme.responsiveExtent(context, 10),
-                  ),
-                  child: TextFormField(
-                    controller: _controllers[index],
-                    decoration: InputDecoration(labelText: labels[index]),
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? 'Required'
-                        : null,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () {
-            if (!_form.currentState!.validate()) return;
-            Navigator.pop(
-              context,
-              AddressInput(
-                label: _controllers[0].text,
-                name: _controllers[1].text,
-                phone: _controllers[2].text,
-                line1: _controllers[3].text,
-                city: _controllers[4].text,
-                postalCode: _controllers[5].text,
-              ),
-            );
-          },
-          child: const Text('Save'),
-        ),
-      ],
     );
   }
 }

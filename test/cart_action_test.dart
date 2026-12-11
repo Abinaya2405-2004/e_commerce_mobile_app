@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:e_commerce/core/network/api_client.dart';
@@ -22,6 +23,7 @@ import 'package:e_commerce/features/presentation/screens/catalog/product_detail_
 import 'package:e_commerce/features/presentation/screens/profile/addresses_screen.dart';
 import 'package:e_commerce/features/presentation/screens/profile/order_detail_screen.dart';
 import 'package:e_commerce/features/presentation/screens/profile/orders_screen.dart';
+import 'package:e_commerce/features/presentation/screens/shop/order_success_screen.dart';
 import 'package:e_commerce/features/presentation/widgets/add_to_bag_button.dart';
 import 'package:e_commerce/features/presentation/widgets/product_card.dart';
 import 'package:flutter/material.dart';
@@ -350,7 +352,14 @@ void main() {
         ),
         GoRoute(
           path: '/order-success',
-          builder: (_, _) => const Scaffold(body: Text('Order confirmed')),
+          builder: (_, state) =>
+              OrderSuccessScreen(order: state.extra! as CustomerOrder),
+        ),
+        GoRoute(
+          path: '/orders/:id',
+          builder: (_, state) => Scaffold(
+            body: Text('Viewed order ${state.pathParameters['id']}'),
+          ),
         ),
       ],
     );
@@ -383,9 +392,105 @@ void main() {
     );
     await tester.tap(find.text('Place order'));
     await tester.pumpAndSettle();
-    expect(find.text('Order confirmed'), findsOneWidget);
+    expect(find.text('Order Placed Successfully!'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('MWTEST'), findsOneWidget);
+    expect(find.text('Payment method'), findsOneWidget);
+    expect(find.text('UPI'), findsOneWidget);
+    expect(find.text('View Order'), findsOneWidget);
+    expect(find.text('Continue Shopping'), findsOneWidget);
     expect(repository.submittedPaymentMethod, 'UPI');
     expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('View Order'));
+    await tester.pumpAndSettle();
+    expect(find.text('Viewed order 1'), findsOneWidget);
+  });
+
+  test(
+    'duplicate order submissions are ignored while the first is pending',
+    () async {
+      const address = Address(
+        id: 1,
+        label: 'Home',
+        name: 'Test customer',
+        phone: '5550100',
+        line1: '10 Main Street',
+        city: 'Test City',
+        postalCode: '12345',
+      );
+      final orderGate = Completer<void>();
+      final orderStarted = Completer<void>();
+      final repository = _CheckoutFlowRepository(
+        HiveShopLocalDataSource(
+          cartBox: cart,
+          wishlistBox: wishlist,
+          addressBox: addresses,
+          orderBox: orders,
+        ),
+        address,
+        orderGate: orderGate,
+        orderStarted: orderStarted,
+      );
+      final shopBloc = ShopBloc(repository);
+      addTearDown(shopBloc.close);
+      final loaded = shopBloc.stream.firstWhere(
+        (state) => state.cartCount == 1,
+      );
+      shopBloc.add(const ShopSessionChanged(42));
+      await loaded;
+
+      final placed = shopBloc.stream.firstWhere(
+        (state) => state.lastPlacedOrder != null,
+      );
+      const event = OrderSubmitted(
+        address: address,
+        paymentMethod: 'Cash on Delivery',
+      );
+      shopBloc
+        ..add(event)
+        ..add(event);
+      await orderStarted.future;
+      expect(repository.orderSubmissionCount, 1);
+      orderGate.complete();
+      final state = await placed;
+      expect(state.lastPlacedOrder?.orderNumber, 'MWTEST');
+      expect(repository.orderSubmissionCount, 1);
+    },
+  );
+
+  test('failed order placement does not emit a successful order', () async {
+    const address = Address(
+      id: 1,
+      label: 'Home',
+      name: 'Test customer',
+      phone: '5550100',
+      line1: '10 Main Street',
+      city: 'Test City',
+      postalCode: '12345',
+    );
+    final repository = _CheckoutFlowRepository(
+      HiveShopLocalDataSource(
+        cartBox: cart,
+        wishlistBox: wishlist,
+        addressBox: addresses,
+        orderBox: orders,
+      ),
+      address,
+      failOrder: true,
+    );
+    final shopBloc = ShopBloc(repository);
+    addTearDown(shopBloc.close);
+    final loaded = shopBloc.stream.firstWhere((state) => state.cartCount == 1);
+    shopBloc.add(const ShopSessionChanged(42));
+    await loaded;
+
+    final failed = shopBloc.stream.firstWhere((state) => state.error != null);
+    shopBloc.add(const OrderSubmitted(address: address, paymentMethod: 'UPI'));
+    final state = await failed;
+    expect(state.lastPlacedOrder, isNull);
+    expect(state.isPlacingOrder, isFalse);
+    expect(state.error, contains('Order could not be saved'));
   });
 
   testWidgets('profile displays saved data and handles legacy order dates', (
@@ -582,10 +687,20 @@ class _CachedCatalogRepository extends CatalogRepository {
 }
 
 class _CheckoutFlowRepository extends ShopRepository {
-  _CheckoutFlowRepository(super.localDataSource, this.address);
+  _CheckoutFlowRepository(
+    super.localDataSource,
+    this.address, {
+    this.failOrder = false,
+    this.orderGate,
+    this.orderStarted,
+  });
 
   final Address address;
+  final bool failOrder;
+  final Completer<void>? orderGate;
+  final Completer<void>? orderStarted;
   String? submittedPaymentMethod;
+  int orderSubmissionCount = 0;
 
   @override
   Future<void> loadSession(int? userId) async {
@@ -614,6 +729,10 @@ class _CheckoutFlowRepository extends ShopRepository {
     Address orderAddress,
     String paymentMethod,
   ) async {
+    orderSubmissionCount++;
+    orderStarted?.complete();
+    if (failOrder) throw Exception('Simulated order failure');
+    if (orderGate != null) await orderGate!.future;
     submittedPaymentMethod = paymentMethod;
     cart = [];
     return CustomerOrder(

@@ -22,8 +22,10 @@ class _RegisterFormState extends State<RegisterForm> {
   final password = TextEditingController();
   final confirmPassword = TextEditingController();
   final formKey = GlobalKey<FormState>();
+  final _confirmPasswordFieldKey = GlobalKey<FormFieldState<String>>();
   bool obscurePassword = true;
   bool obscureConfirm = true;
+  bool _registrationAttempted = false;
 
   @override
   void dispose() {
@@ -84,7 +86,7 @@ class _RegisterFormState extends State<RegisterForm> {
                 controller: password,
                 style: _inputTextStyle(context),
                 obscureText: obscurePassword,
-                onChanged: (_) => setState(() {}),
+                onChanged: _onPasswordChanged,
                 validator: PasswordRules.errorFor,
                 autofillHints: const [AutofillHints.newPassword],
                 decoration: _decoration(
@@ -101,9 +103,11 @@ class _RegisterFormState extends State<RegisterForm> {
               ),
               _fieldGap(context),
               TextFormField(
+                key: _confirmPasswordFieldKey,
                 controller: confirmPassword,
                 style: _inputTextStyle(context),
                 obscureText: obscureConfirm,
+                onChanged: _onConfirmPasswordChanged,
                 autofillHints: const [AutofillHints.newPassword],
                 decoration: _decoration(
                   context: context,
@@ -131,27 +135,33 @@ class _RegisterFormState extends State<RegisterForm> {
                     context.go('/login');
                   }
                 },
-                builder: (context, state) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (state.error != null) ...[
-                      Text(
-                        state.error!,
-                        style: TextStyle(
-                          color: colors.error,
-                          fontSize: AppTheme.responsiveFontSize(context, 13),
+                builder: (context, state) {
+                  final error = state is AuthFailure &&
+                          state.source == AuthFailureSource.registration
+                      ? state.error
+                      : null;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (error != null) ...[
+                        Text(
+                          error,
+                          style: TextStyle(
+                            color: colors.error,
+                            fontSize: AppTheme.responsiveFontSize(context, 13),
+                          ),
+                          textAlign: TextAlign.center,
                         ),
-                        textAlign: TextAlign.center,
+                        SizedBox(height: AppTheme.responsiveExtent(context, 8)),
+                      ],
+                      OliveGradientButton(
+                        label: 'Create Account',
+                        isLoading: state is AuthLoading,
+                        onPressed: _submit,
                       ),
-                      SizedBox(height: AppTheme.responsiveExtent(context, 8)),
                     ],
-                    OliveGradientButton(
-                      label: 'Create Account',
-                      isLoading: state is AuthLoading,
-                      onPressed: _submit,
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
             ],
           ),
@@ -212,6 +222,7 @@ class _RegisterFormState extends State<RegisterForm> {
   }
 
   void _submit() {
+    _registrationAttempted = true;
     if (!formKey.currentState!.validate()) return;
     context.read<AuthBloc>().add(
       RegisterSubmitted(
@@ -220,6 +231,19 @@ class _RegisterFormState extends State<RegisterForm> {
         password: password.text,
       ),
     );
+  }
+
+  void _onPasswordChanged(String _) {
+    setState(() {});
+    _revalidatePasswordMatch();
+  }
+
+  void _onConfirmPasswordChanged(String _) => _revalidatePasswordMatch();
+
+  void _revalidatePasswordMatch() {
+    if (_registrationAttempted) {
+      _confirmPasswordFieldKey.currentState?.validate();
+    }
   }
 
   Widget _fieldGap(BuildContext context) => SizedBox(

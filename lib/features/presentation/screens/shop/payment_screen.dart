@@ -33,7 +33,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         }
         final order = state.lastPlacedOrder;
         if (order != null) {
-          context.go('/order-success', extra: order.orderNumber);
+          context.pushReplacement('/order-success', extra: order);
           context.read<ShopBloc>().add(const OrderSuccessAcknowledged());
         }
       },
@@ -61,7 +61,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
               children: [
                 Text(
                   'Delivering to',
-                  style: Theme.of(context).textTheme.titleLarge,
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
                 Card(
                   child: ListTile(
@@ -77,7 +77,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 SizedBox(height: AppTheme.responsiveExtent(context, 16)),
                 Text(
                   'Payment method',
-                  style: Theme.of(context).textTheme.titleLarge,
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
                 Card(
                   child: RadioGroup<String>(
@@ -96,12 +96,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         ])
                           RadioListTile<String>(
                             value: method,
-                            title: Text(method),
-                            subtitle: method == 'Cash on Delivery'
-                                ? const Text('No payment details required')
-                                : const Text(
-                                    'Demo selection - no payment will be processed',
-                                  ),
+                           
                           ),
                       ],
                     ),

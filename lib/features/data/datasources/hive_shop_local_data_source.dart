@@ -66,6 +66,7 @@ class HiveShopLocalDataSource {
       line1: input.line1,
       city: input.city,
       postalCode: input.postalCode,
+      state: input.state,
     );
     await addressBox.put(_key(userId, address.id), address);
     return address;

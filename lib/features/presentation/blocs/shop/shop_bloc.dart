@@ -24,6 +24,7 @@ class ShopBloc extends Bloc<ShopEvent, ShopState> {
   final ShopRepository repository;
   List<Address> _addresses = [];
   List<CustomerOrder> _orders = [];
+  bool _isSubmittingOrder = false;
 
   Future<void> _sessionChanged(
     ShopSessionChanged event,
@@ -151,16 +152,25 @@ class ShopBloc extends Bloc<ShopEvent, ShopState> {
     OrderSubmitted event,
     Emitter<ShopState> emit,
   ) async {
-    emit(await _snapshot(isPlacingOrder: true));
+    if (_isSubmittingOrder) return;
+    _isSubmittingOrder = true;
     try {
+      emit(await _snapshot(isPlacingOrder: true));
       final order = await repository.placeOrder(
         event.address,
         event.paymentMethod,
       );
-      _orders = await repository.orders();
+      _orders = [
+        order,
+        ..._orders.where((existing) => existing.id != order.id),
+      ];
       emit(await _snapshot(lastPlacedOrder: order));
     } on Exception catch (error) {
       emit(_failure('Order could not be saved: $error'));
+    } on StateError catch (error) {
+      emit(_failure('Order could not be saved: $error'));
+    } finally {
+      _isSubmittingOrder = false;
     }
   }
 

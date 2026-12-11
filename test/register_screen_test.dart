@@ -6,6 +6,7 @@ import 'package:e_commerce/core/theme/app_theme.dart';
 import 'package:e_commerce/features/data/datasources/hive_auth_local_data_source.dart';
 import 'package:e_commerce/features/data/repositories/auth_repository.dart';
 import 'package:e_commerce/features/presentation/blocs/auth/auth_bloc.dart';
+import 'package:e_commerce/features/presentation/screens/auth/forgot_password_screen.dart';
 import 'package:e_commerce/features/presentation/screens/auth/login_screen.dart';
 import 'package:e_commerce/features/presentation/screens/auth/register_screen.dart';
 import 'package:e_commerce/features/presentation/widgets/olive_gradient_button.dart';
@@ -43,15 +44,28 @@ void main() {
     tester.view.devicePixelRatio = 1;
     final authBloc = AuthBloc(_authRepository());
     addTearDown(authBloc.close);
+    final router = GoRouter(
+      initialLocation: '/register',
+      routes: [
+        GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
+        GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+        GoRoute(
+          path: '/forgot-password',
+          builder: (_, _) => const ForgotPasswordScreen(),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
 
     for (final size in [const Size(320, 640), const Size(900, 720)]) {
       tester.view.physicalSize = size;
+      router.go('/register');
       await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          home: BlocProvider.value(
-            value: authBloc,
-            child: const RegisterScreen(),
+        BlocProvider.value(
+          value: authBloc,
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            routerConfig: router,
           ),
         ),
       );
@@ -59,12 +73,8 @@ void main() {
       expect(find.byType(TextFormField), findsNWidgets(4));
       expect(tester.takeException(), isNull);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          home: BlocProvider.value(value: authBloc, child: const LoginScreen()),
-        ),
-      );
+      router.go('/login');
+      await tester.pumpAndSettle();
       await tester.pumpAndSettle();
       expect(find.byType(TextFormField), findsNWidgets(2));
       expect(find.text('Forgot Password?'), findsOneWidget);
@@ -77,10 +87,13 @@ void main() {
         await tester.tap(find.text('Forgot Password?'));
         await tester.pumpAndSettle();
         expect(
-          find.text('Password reset is not available yet.'),
+          find.text(
+            'Enter your registered email address to receive password reset instructions.',
+          ),
           findsOneWidget,
         );
-        await tester.tap(find.text('Close'));
+        expect(find.text('Send Reset Link'), findsOneWidget);
+        await tester.tap(find.text('Return to Login'));
         await tester.pumpAndSettle();
       }
     }
@@ -129,6 +142,132 @@ void main() {
     expect(find.text('Sign in screen'), findsOneWidget);
     expect(authBloc.state.isAuthenticated, isFalse);
   });
+
+  testWidgets('login and registration errors stay on their own screens', (
+    tester,
+  ) async {
+    final authBloc = AuthBloc(_FailingAuthRepository(_localDataSource()));
+    final router = GoRouter(
+      initialLocation: '/login',
+      routes: [
+        GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+        GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
+      ],
+    );
+    addTearDown(() async {
+      router.dispose();
+      await authBloc.close();
+    });
+
+    await tester.pumpWidget(
+      BlocProvider.value(
+        value: authBloc,
+        child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+      ),
+    );
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'missing@example.com',
+    );
+    await tester.enterText(find.byType(TextFormField).at(1), 'StrongPwd1!');
+    await tester.tap(find.byType(OliveGradientButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Login failed for test.'), findsOneWidget);
+
+    await tester.tap(find.text('Create Account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Login failed for test.'), findsNothing);
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Test User');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'test@example.com',
+    );
+    await tester.enterText(find.byType(TextFormField).at(2), 'StrongPwd1!');
+    await tester.enterText(find.byType(TextFormField).at(3), 'StrongPwd1!');
+    await tester.ensureVisible(find.byType(OliveGradientButton));
+    await tester.tap(find.byType(OliveGradientButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Login failed for test.'), findsNothing);
+    expect(find.text('Registration failed for test.'), findsOneWidget);
+  });
+
+  testWidgets('password mismatch revalidates when either password changes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final authBloc = AuthBloc(_authRepository());
+    addTearDown(authBloc.close);
+
+    await tester.pumpWidget(
+      BlocProvider.value(
+        value: authBloc,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const RegisterScreen(),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextFormField).at(0), 'Test User');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'test@example.com',
+    );
+    await tester.enterText(find.byType(TextFormField).at(2), 'StrongPwd1!');
+    await tester.enterText(find.byType(TextFormField).at(3), 'StrongPwd2!');
+    await tester.ensureVisible(find.byType(OliveGradientButton));
+    await tester.tap(find.byType(OliveGradientButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Passwords do not match'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).at(3), 'StrongPwd1!');
+    await tester.pump();
+    expect(find.text('Passwords do not match'), findsNothing);
+
+    await tester.enterText(find.byType(TextFormField).at(3), 'StrongPwd2!');
+    await tester.pump();
+    expect(find.text('Passwords do not match'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).at(2), 'StrongPwd2!');
+    await tester.pump();
+    expect(find.text('Passwords do not match'), findsNothing);
+  });
+
+  testWidgets('forgot password validates and reports unsupported reset', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 840);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      RepositoryProvider.value(
+        value: _authRepository(),
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const ForgotPasswordScreen(),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Send Reset Link'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter your email address.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField), 'customer@example.com');
+    await tester.tap(find.text('Send Reset Link'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('no reset email was sent.'), findsOneWidget);
+    expect(
+      find.textContaining('reset instructions have been sent.'),
+      findsNothing,
+    );
+  });
 }
 
 AuthRepository _authRepository() =>
@@ -147,4 +286,22 @@ class _SuccessfulAuthRepository extends AuthRepository {
     required String email,
     required String password,
   }) async => null;
+}
+
+class _FailingAuthRepository extends AuthRepository {
+  _FailingAuthRepository(HiveAuthLocalDataSource localDataSource)
+    : super(localDataSource, ApiService(ApiClient()));
+
+  @override
+  Future<String?> login({
+    required String email,
+    required String password,
+  }) async => 'Login failed for test.';
+
+  @override
+  Future<String?> register({
+    required String name,
+    required String email,
+    required String password,
+  }) async => 'Registration failed for test.';
 }

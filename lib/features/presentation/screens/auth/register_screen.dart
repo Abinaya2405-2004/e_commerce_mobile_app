@@ -8,6 +8,14 @@ import '../../widgets/register_form.dart';
 class RegisterScreen extends StatelessWidget {
   const RegisterScreen({super.key});
 
+  void _returnToLogin(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/login');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return AuthFlowLayout(
@@ -19,7 +27,7 @@ class RegisterScreen extends StatelessWidget {
         centered: true,
         showAddBadge: true,
         leading: IconButton(
-          onPressed: () => context.go('/login'),
+          onPressed: () => _returnToLogin(context),
           style: IconButton.styleFrom(
             backgroundColor: Colors.white.withValues(alpha: 0.14),
             foregroundColor: Colors.white,
@@ -33,7 +41,7 @@ class RegisterScreen extends StatelessWidget {
       footer: AuthFlowFooter(
         prompt: 'Already have an account?',
         actionLabel: 'Login',
-        onPressed: () => context.go('/login'),
+        onPressed: () => _returnToLogin(context),
         actionIcon: Icons.login_rounded,
       ),
     );
